@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MGSA Integration Dependency Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+.portfolio-disclaimer{
+  position:sticky;top:0;z-index:9999;width:100%;
+  background:#7A1F1F;color:#ffffff;
+  font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;
+  padding:10px 16px;box-sizing:border-box;text-align:center;
+  border-bottom:3px solid #4a1212;
+}
+.portfolio-disclaimer strong{font-weight:700}
+.portfolio-disclaimer a{color:#ffffff;text-decoration:underline;font-weight:700}
+@media (max-width:640px){.portfolio-disclaimer{font-size:12px;padding:10px 12px}}
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2E75B6;--purple:#5C3A7A;--teal:#0D6E6E;
+  --text:#1A1A1A;--text2:#595959;--border:#CCCCCC;
+  --bg:#F8F9FA;--bg2:#F2F2F2;
+  --red-f:#F4CCCC;--red-t:#A61C00;
+  --orange-f:#FCE4D6;--orange-t:#C55A11;
+  --amber-f:#FFF3CD;--amber-t:#9C6500;
+  --green-f:#D9EAD3;--green-t:#1E6B3C;
+  --blue-f:#D6E4F0;--blue-t:#1B3A5C;
+  --purple-f:#EDE4F5;--purple-t:#5C3A7A;
+}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--text);background:#fff;min-height:100vh}
+.page-hdr{background:var(--navy);display:flex;flex-direction:column}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;padding:14px 24px 0}
+.hdr-org{font-size:11px;font-weight:700;color:rgba(255,255,255,0.65);letter-spacing:.1em;text-transform:uppercase}
+.hdr-ref{font-size:11px;color:rgba(255,255,255,0.45);letter-spacing:.04em}
+.hdr-main{padding:12px 24px 0}
+.hdr-title{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.hdr-sub{font-size:13px;color:rgba(255,255,255,0.65);margin-top:4px}
+.tab-bar{display:flex;padding:0 24px;gap:0;overflow-x:auto;margin-top:12px}
+.tab{padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;border:none;background:none;color:rgba(255,255,255,0.55);border-bottom:3px solid transparent;white-space:nowrap;letter-spacing:.02em;transition:color .15s,border-color .15s;font-family:Arial,Helvetica,sans-serif}
+.tab:hover{color:rgba(255,255,255,0.85)}
+.tab.active{color:#fff;border-bottom-color:rgba(255,255,255,0.9)}
+.panel{display:none;padding:24px}
+.panel.active{display:block}
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.mc{background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:14px 16px}
+.ml{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.mv{font-size:24px;font-weight:700}
+.ms{font-size:11px;color:var(--text2);margin-top:3px}
+.sec-title{font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.bc{background:var(--red-f);color:var(--red-t)}
+.bh{background:var(--orange-f);color:var(--orange-t)}
+.bm{background:var(--amber-f);color:var(--amber-t)}
+.bg{background:var(--green-f);color:var(--green-t)}
+.bp{background:var(--blue-f);color:var(--blue-t)}
+.tbl-wrap{overflow-x:auto;border:0.5px solid var(--border);border-radius:6px}
+.tbl-wrap.sh{max-height:500px;overflow-y:auto}
+.dtbl{width:100%;border-collapse:collapse;font-size:12px}
+.dtbl th{background:var(--navy);color:#fff;padding:9px 10px;font-weight:700;font-size:11px;text-align:left;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+.dtbl td{padding:8px 10px;border-bottom:0.5px solid var(--border);vertical-align:top}
+.dtbl tr:last-child td{border-bottom:none}
+.dtbl tr:hover td{background:var(--bg2)}
+.chart-box{background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-wrap{position:relative;width:100%}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fbar select,.fbar input{font-size:13px;padding:7px 10px;border-radius:4px;border:0.5px solid var(--border);background:#fff;color:var(--text);font-family:Arial,Helvetica,sans-serif}
+.fbar input{min-width:180px}
+/* Dependency map canvas */
+#depCanvas{display:block;width:100%;cursor:pointer}
+.map-wrap{position:relative;background:var(--bg);border:0.5px solid var(--border);border-radius:6px;overflow:hidden}
+.map-legend{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--bg);border:0.5px solid var(--border);border-radius:6px;margin-bottom:14px;font-size:12px;color:var(--text2)}
+.li{display:flex;align-items:center;gap:6px}
+.ld{width:12px;height:12px;border-radius:2px;flex-shrink:0}
+/* Tooltip */
+.tooltip-box{position:fixed;background:var(--navy);color:#fff;font-size:12px;padding:8px 12px;border-radius:4px;pointer-events:none;opacity:0;z-index:9999;max-width:280px;line-height:1.6;font-family:Arial,Helvetica,sans-serif;transition:opacity .1s}
+/* Impact cards */
+.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px}
+.impact-card{background:#fff;border:0.5px solid var(--border);border-left:4px solid;border-radius:6px;padding:14px 16px}
+.ic-title{font-size:13px;font-weight:700;margin-bottom:6px}
+.ic-list{font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:4px}
+.ic-item{display:flex;align-items:flex-start;gap:6px}
+.ic-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+/* Matrix */
+.matrix-outer{overflow-x:auto}
+.matrix{border-collapse:collapse;font-size:11px;min-width:600px}
+.matrix th{background:var(--navy);color:#fff;padding:7px 8px;font-weight:700;white-space:nowrap;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.matrix td{padding:6px 8px;border:0.5px solid var(--border);text-align:center;font-size:11px}
+.matrix .row-lbl{background:var(--bg);font-weight:700;text-align:left;font-size:11px;white-space:nowrap;border:0.5px solid var(--border);padding:6px 8px;color:var(--text)}
+.m-strong{background:#F4CCCC;color:#A61C00;font-weight:700}
+.m-mod{background:#FFF3CD;color:#9C6500;font-weight:700}
+.m-weak{background:#D9EAD3;color:#1E6B3C}
+.m-none{background:#F8F9FA;color:var(--text2)}
+</style>
+</head>
+<body>
+<div class="portfolio-disclaimer">
+  ⚠ <strong>Fictional company &amp; data — independent portfolio exercise by Divan Gerber.</strong>
+  All organizations, figures, and scenarios on this site are simulated for demonstration purposes.
+  Not a role held or real employer information. Real third-party product/vendor names shown (e.g. SAP, S/4HANA, SuccessFactors, Microsoft Azure, AWS, Salesforce, MEDITECH, NCR Voyix) are referenced illustratively within this fictional scenario and do not describe real events involving those companies.
+  <a href="#about-this-portfolio">Read more</a>
+</div>
+<div class="tooltip-box" id="tip"></div>
+
+<div class="page-hdr">
+  <div class="hdr-top">
+    <div class="hdr-org">MedRetail Group South Africa</div>
+    <div class="hdr-ref">EA-INT-2025-018 &nbsp;|&nbsp; Q2 FY2025 &nbsp;|&nbsp; Enterprise Architecture</div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-title">Integration Dependency Map</div>
+    <div class="hdr-sub">Enterprise Application Portfolio &nbsp;&bull;&nbsp; 38 applications &nbsp;&bull;&nbsp; 94 active integrations &nbsp;&bull;&nbsp; 7 critical dependency chains &nbsp;&bull;&nbsp; FY2025</div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="sw('overview')">Overview</button>
+    <button class="tab" onclick="sw('map')">Dependency map</button>
+    <button class="tab" onclick="sw('chains')">Critical chains</button>
+    <button class="tab" onclick="sw('matrix')">Integration matrix</button>
+    <button class="tab" onclick="sw('register')">Integration register</button>
+    <button class="tab" onclick="sw('impact')">Impact analysis</button>
+  </div>
+</div>
+
+<!-- ══ OVERVIEW ══════════════════════════════════════════════════════════════ -->
+<div class="panel active" id="p-overview">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Total integrations</div><div class="mv">94</div><div class="ms">Active FY2025</div></div>
+    <div class="mc"><div class="ml">Critical dependencies</div><div class="mv" style="color:var(--red-t)">27</div><div class="ms">Failure cascades</div></div>
+    <div class="mc"><div class="ml">High-risk integrations</div><div class="mv" style="color:var(--orange-t)">18</div><div class="ms">Partial cascade</div></div>
+    <div class="mc"><div class="ml">ERP dependents</div><div class="mv" style="color:var(--red-t)">42</div><div class="ms">Blocked by ERP failure</div></div>
+    <div class="mc"><div class="ml">Blocked (programme holds)</div><div class="mv" style="color:var(--amber-t)">8</div><div class="ms">Wave 3, clinical Ph.2</div></div>
+    <div class="mc"><div class="ml">At-risk integrations</div><div class="mv" style="color:var(--red-t)">12</div><div class="ms">Health below threshold</div></div>
+    <div class="mc"><div class="ml">Healthy integrations</div><div class="mv" style="color:var(--green-t)">56</div><div class="ms">Within SLA</div></div>
+    <div class="mc"><div class="ml">Protocol standard</div><div class="mv">REST</div><div class="ms">68% of integrations</div></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-box">
+      <div class="sec-title">Integrations by domain (source)</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="domIntChart" role="img" aria-label="Horizontal bar chart of integrations by source domain"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="sec-title">Integration health status</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="healthChart" role="img" aria-label="Donut chart of integration health status"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <div class="sec-title">Integration protocol distribution</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="protoChart" role="img" aria-label="Bar chart of integration protocols in use"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="sec-title">Dependency fan-out — applications by outbound connection count</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="fanoutChart" role="img" aria-label="Bar chart of outbound connections per application"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DEPENDENCY MAP ════════════════════════════════════════════════════════ -->
+<div class="panel" id="p-map">
+  <div class="map-legend">
+    <div class="li"><div class="ld" style="background:var(--red-t)"></div>Critical dependency (cascade failure)</div>
+    <div class="li"><div class="ld" style="background:var(--orange-t)"></div>High-risk dependency</div>
+    <div class="li"><div class="ld" style="background:var(--blue)"></div>Standard integration</div>
+    <div class="li"><div class="ld" style="background:#888;opacity:.5"></div>Blocked / on hold</div>
+    <div style="margin-left:auto;font-size:12px;color:var(--text2)">Hover nodes for detail. Node size = dependency count.</div>
+  </div>
+  <div class="map-wrap">
+    <canvas id="depCanvas" width="900" height="580" role="img" aria-label="Interactive dependency map showing 38 MGSA applications and their integration relationships"></canvas>
+  </div>
+  <p style="font-size:12px;color:var(--text2);margin-top:8px">Node size reflects total integration connections. Red nodes are ERP dependents currently at risk. Click a node to highlight its connections.</p>
+</div>
+
+<!-- ══ CRITICAL CHAINS ═══════════════════════════════════════════════════════ -->
+<div class="panel" id="p-chains">
+  <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Seven critical dependency chains have been identified where a failure at any node cascades through the entire chain, affecting multiple downstream systems simultaneously. These chains represent the highest portfolio risk from a single-point-of-failure perspective.</p>
+  <div class="impact-grid" id="chains-container"></div>
+</div>
+
+<!-- ══ INTEGRATION MATRIX ════════════════════════════════════════════════════ -->
+<div class="panel" id="p-matrix">
+  <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Dependency strength between major platform groupings. Read row as source, column as target. <span class="badge m-strong" style="font-size:11px">STRONG</span> = direct API dependency; <span class="badge m-mod" style="font-size:11px">MOD</span> = data feed; <span class="badge m-weak" style="font-size:11px">WEAK</span> = indirect; <span style="color:var(--text2)">—</span> = no dependency.</div>
+  <div class="matrix-outer">
+  <table class="matrix" id="matrixTable">
+    <thead><tr id="matrixHdr"></tr></thead>
+    <tbody id="matrixBody"></tbody>
+  </table>
+  </div>
+  <p style="font-size:12px;color:var(--text2);margin-top:10px">The ERP row (SAP ERP legacy) carries the most STRONG outbound dependencies — 42 applications rely on it in some form. A failure propagates across every row simultaneously.</p>
+</div>
+
+<!-- ══ INTEGRATION REGISTER ══════════════════════════════════════════════════ -->
+<div class="panel" id="p-register">
+  <div class="fbar">
+    <input type="text" id="srch" placeholder="Search integration..." oninput="renderReg()">
+    <select id="rfSrc" onchange="renderReg()"><option value="">All sources</option></select>
+    <select id="rfRisk" onchange="renderReg()"><option value="">All risk levels</option><option>Critical</option><option>High</option><option>Moderate</option><option>Healthy</option></select>
+    <select id="rfProto" onchange="renderReg()"><option value="">All protocols</option><option>REST API</option><option>SOAP</option><option>HL7 FHIR</option><option>EDI</option><option>SFTP</option><option>Event stream</option><option>Database link</option></select>
+  </div>
+  <div class="tbl-wrap sh">
+    <table class="dtbl">
+      <thead><tr>
+        <th style="min-width:160px">Source</th>
+        <th style="min-width:160px">Target</th>
+        <th style="width:90px">Protocol</th>
+        <th style="width:80px">Risk</th>
+        <th style="width:80px">SLA</th>
+        <th style="width:80px">Latency</th>
+        <th>Notes</th>
+      </tr></thead>
+      <tbody id="regBody"></tbody>
+    </table>
+  </div>
+  <div style="font-size:12px;color:var(--text2);margin-top:8px" id="regCount"></div>
+</div>
+
+<!-- ══ IMPACT ANALYSIS ═══════════════════════════════════════════════════════ -->
+<div class="panel" id="p-impact">
+  <p style="font-size:13px;color:var(--text2);margin-bottom:16px">This analysis identifies the blast radius of a failure at each major platform. Numbers reflect downstream systems affected through all dependency chains, including indirect effects.</p>
+  <div class="tbl-wrap" style="margin-bottom:20px">
+    <table class="dtbl">
+      <thead><tr>
+        <th style="min-width:180px">Platform (failure point)</th>
+        <th style="width:80px">Direct deps.</th>
+        <th style="width:80px">Total affected</th>
+        <th style="width:100px">Estimated impact</th>
+        <th style="width:90px">Recovery time</th>
+        <th style="width:80px">Risk rating</th>
+        <th>Mitigation</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700">SAP ERP (legacy)</td><td style="text-align:center;font-weight:700;color:var(--red-t)">42</td><td style="text-align:center;font-weight:700;color:var(--red-t)">38</td><td style="font-weight:700;color:var(--red-t)">R14M/day</td><td>4–12 hours</td><td><span class="badge bc">Critical</span></td><td>Stabilise legacy; orphan accounts closed; migrate to S/4HANA Q4</td></tr>
+        <tr><td style="font-weight:700">Azure cloud estate</td><td style="text-align:center;font-weight:700;color:var(--red-t)">28</td><td style="text-align:center;font-weight:700;color:var(--red-t)">35</td><td style="font-weight:700;color:var(--red-t)">R8.4M/hr</td><td>38 min avg</td><td><span class="badge bc">Critical</span></td><td>Multi-cloud failover architecture R12M; AWS secondary; MDR service</td></tr>
+        <tr><td style="font-weight:700">API gateway (Azure APIM)</td><td style="text-align:center;font-weight:700;color:var(--orange-t)">18</td><td style="text-align:center;font-weight:700;color:var(--orange-t)">24</td><td style="font-weight:700;color:var(--orange-t)">R3.2M/hr</td><td>1–2 hours</td><td><span class="badge bh">High</span></td><td>Rate limiting audit A-12; gateway redundancy; failover routing</td></tr>
+        <tr><td style="font-weight:700">Loyalty platform</td><td style="text-align:center">14</td><td style="text-align:center">16</td><td>R1.8M/hr</td><td>30–90 min</td><td><span class="badge bh">High</span></td><td>Platform health 89; POPIA retention only gap; eCommerce dependency</td></tr>
+        <tr><td style="font-weight:700">AI analytics platform</td><td style="text-align:center">11</td><td style="text-align:center">14</td><td>R1.2M/hr</td><td>1–4 hours</td><td><span class="badge bh">High</span></td><td>Model monitoring platform Q4; moratorium impacts new deploys</td></tr>
+        <tr><td style="font-weight:700">DC-3 WMS</td><td style="text-align:center">8</td><td style="text-align:center">12</td><td style="color:var(--orange-t)">R340K/hr</td><td>Active incident</td><td><span class="badge bc">Active incident</span></td><td>Current outage; RCA within 14 days; DR test overdue since Nov 2023</td></tr>
+        <tr><td style="font-weight:700">eCommerce platform (Salesforce)</td><td style="text-align:center">9</td><td style="text-align:center">11</td><td>R500K/hr</td><td>15–45 min</td><td><span class="badge bm">Moderate</span></td><td>Go-live Sep 2025; DevSecOps CI/CD pipeline dependency</td></tr>
+        <tr><td style="font-weight:700">POS network (650 stores)</td><td style="text-align:center">6</td><td style="text-align:center">8</td><td>R2.1M/hr</td><td>2–6 hours</td><td><span class="badge bh">High</span></td><td>110 stores EOS firmware; segmentation required; Ingenico supply Q3</td></tr>
+        <tr><td style="font-weight:700">Clinical mgmt (MEDITECH)</td><td style="text-align:center">7</td><td style="text-align:center">9</td><td>Clinical risk</td><td>30–120 min</td><td><span class="badge bm">Moderate</span></td><td>99.1% uptime; HL7 FHIR integration Phase 1 adding resilience</td></tr>
+        <tr><td style="font-weight:700">Supply chain demand forecast</td><td style="text-align:center">5</td><td style="text-align:center">7</td><td>R180K/hr</td><td>4–8 hours</td><td><span class="badge bg">Low</span></td><td>Tier 3 governed; fallback to manual replenishment protocols</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-box">
+    <div class="sec-title">Impact blast radius — total systems affected per failure point</div>
+    <div class="chart-wrap" style="height:220px"><canvas id="impactChart" role="img" aria-label="Horizontal bar chart showing total systems affected by failure at each platform"></canvas></div>
+  </div>
+</div>
+
+<script>
+const NAVY='#1B3A5C';
+const TIP=document.getElementById('tip');
+function showTip(e,msg){TIP.innerHTML=msg;TIP.style.opacity=1;TIP.style.left=(e.clientX+14)+'px';TIP.style.top=(e.clientY-8)+'px'}
+function hideTip(){TIP.style.opacity=0}
+function sw(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  const ids=['overview','map','chains','matrix','register','impact'];
+  document.querySelectorAll('.tab')[ids.indexOf(id)].classList.add('active');
+  if(id==='map') drawMap();
+}
+
+// Overview charts
+new Chart(document.getElementById('domIntChart'),{type:'bar',data:{labels:['ERP','AI/Analytics','Cloud/Infra','Pharmacy','Retail','Supply','HR/Support'],datasets:[{data:[42,22,18,16,14,10,6],backgroundColor:NAVY,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}},y:{grid:{display:false},ticks:{color:'#595959',font:{size:11}}}}}});
+new Chart(document.getElementById('healthChart'),{type:'doughnut',data:{labels:['Healthy','At risk','Critical','Blocked'],datasets:[{data:[56,18,12,8],backgroundColor:['#97C459','#EF9F27','#E24B4A','#C0C0C0'],borderWidth:1,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('protoChart'),{type:'bar',data:{labels:['REST API','Event stream','SFTP','Database link','HL7 FHIR','SOAP','EDI'],datasets:[{data:[64,12,8,5,4,6,3],backgroundColor:['#1B3A5C','#2E75B6','#5C3A7A','#0D6E6E','#1E6B3C','#9C6500','#C55A11'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#595959',font:{size:11}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}}}}});
+new Chart(document.getElementById('fanoutChart'),{type:'bar',data:{labels:['SAP ERP','Azure Cloud','AI Platform','APIM Gateway','Loyalty','eCommerce','MEDITECH','POS Network','DC-WMS','SuccessFactors'],datasets:[{data:[42,28,18,18,14,9,7,6,5,4],backgroundColor:d=>d.raw>=20?'#E24B4A':d.raw>=10?'#EF9F27':'#2E75B6',borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#595959',font:{size:10},maxRotation:35}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}}}}});
+
+// Dependency map
+const NODES=[
+  {id:'erp',label:'SAP ERP\n(legacy)',x:.50,y:.20,r:28,col:'#E24B4A',domain:'erp',deps:42,tip:'SAP ERP (legacy) — Health: 42/100<br>Connections: 42 dependent applications<br>Risk: CRITICAL — failure affects entire estate<br>Status: Stabilisation actions underway; retire Q4 2025'},
+  {id:'s4h',label:'SAP\nS/4HANA',x:.36,y:.10,r:18,col:'#EF9F27',domain:'erp',deps:8,tip:'SAP S/4HANA — Health: 55/100 (in migration)<br>Connections: 8 (will inherit ERP connections on go-live)<br>Risk: HIGH — health check 15 July gates go-live<br>Status: Migration 38% complete'},
+  {id:'azure',label:'Azure\nCloud',x:.78,y:.18,r:24,col:'#E24B4A',domain:'cloud',deps:28,tip:'Azure Cloud Estate — Health: 78/100<br>Connections: 28 cloud-hosted workloads<br>Risk: CRITICAL — single hyperscaler; no secondary failover<br>Status: Wave 3 on hold; Waves 4–5 completing Sep'},
+  {id:'apim',label:'API\nGateway',x:.78,y:.38,r:18,col:'#EF9F27',domain:'cloud',deps:18,tip:'Azure APIM Gateway — Health: 68/100<br>Connections: 18 API consumers<br>Risk: HIGH — no rate limiting (audit A-12)<br>Status: Rate limiting deployment by 30 June'},
+  {id:'loyalty',label:'Loyalty\nPlatform',x:.50,y:.42,r:18,col:'#EF9F27',domain:'retail',deps:14,tip:'Loyalty Platform — Health: 89/100<br>Connections: 14 integrations<br>Risk: HIGH — POPIA retention breach; Regulator enquiry active<br>Status: Retention purge by 31 July'},
+  {id:'ecomm',label:'eCommerce\n(Salesforce)',x:.30,y:.42,r:16,col:'#2E75B6',domain:'retail',deps:9,tip:'eCommerce Platform (Salesforce) — Health: 88/100<br>Connections: 9 integrations<br>Risk: LOW — above business case; 14% conversion uplift<br>Status: Go-live September 2025; DevSecOps CI/CD dependency'},
+  {id:'ai',label:'AI Analytics\nPlatform',x:.65,y:.58,r:18,col:'#2E75B6',domain:'ai',deps:18,tip:'AI Analytics Platform — Health: 82/100<br>Connections: 18 (data feeds in; model outputs out)<br>Risk: MODERATE — moratorium constraining new deploys<br>Status: Ethics Panel Aug; R22M acceleration approved'},
+  {id:'meditech',label:'MEDITECH\nClinical',x:.18,y:.28,r:16,col:'#2E75B6',domain:'clinical',deps:7,tip:'MEDITECH Clinical Management — Health: 76/100<br>Connections: 7 clinical integrations<br>Risk: MODERATE — API rate limiting gap; HL7 FHIR progressing<br>Status: 60 of 120 facilities on HL7 FHIR'},
+  {id:'pos',label:'POS Network\n650 stores',x:.18,y:.55,r:16,col:'#EF9F27',domain:'retail',deps:6,tip:'POS Network (NCR Voyix + Ingenico) — Health: 68/100<br>Connections: 6 integrations<br>Risk: HIGH — 110 stores on EOS firmware; ransomware vector<br>Status: Segmentation; Ingenico supply; 50 EOS stores Aug'},
+  {id:'scfc',label:'SAP\nFinance',x:.36,y:.28,r:13,col:'#EF9F27',domain:'erp',deps:4,tip:'SAP Financial Consolidation — Health: 62/100<br>Connections: 4 finance integrations<br>Risk: MODERATE — month-end performance degraded by ERP defects<br>Status: Resolves with ERP stabilisation'},
+  {id:'sf',label:'SuccessFactors\nHR',x:.50,y:.65,r:12,col:'#9C6500',domain:'erp',deps:3,tip:'SAP SuccessFactors — Health: 64/100<br>Connections: 3 integrations<br>Risk: MODERATE — payroll integration at risk; POPIA rights gap<br>Status: Payroll root cause 14 days; rights process Aug'},
+  {id:'wms3',label:'DC-3\nWMS',x:.82,y:.58,r:14,col:'#E24B4A',domain:'supply',deps:5,tip:'DC-3 WMS Platform — Health: 55/100<br>Connections: 5 supply chain integrations<br>Risk: CRITICAL — active outage; 73 stores affected<br>Status: R340K/hr; RCA within 14 days; DR test Jun'},
+  {id:'wms12',label:'DC-1/2\nWMS',x:.82,y:.75,r:12,col:'#639922',domain:'supply',deps:4,tip:'DC-1/2 WMS — Health: 76/100<br>Connections: 4 supply chain integrations<br>Risk: LOW — operating within SLA; DR tests current<br>Status: Stable; no immediate action required'},
+  {id:'rx',label:'Rx Engine\nv2',x:.18,y:.72,r:13,col:'#639922',domain:'clinical',deps:4,tip:'Rx Recommendation Engine v2 — Health: 84/100<br>Connections: 4 (ERP data feed + loyalty + dispensing + portal)<br>Risk: LOW — fully governed Tier 1 model<br>Status: Script adherence +11%; above business case'},
+  {id:'scd',label:'Supply Chain\nForecast AI',x:.65,y:.78,r:12,col:'#639922',domain:'ai',deps:5,tip:'Supply Chain Demand Forecast AI — Health: 80/100<br>Connections: 5 (WMS feeds + purchase orders)<br>Risk: LOW — Tier 3 governed; full DC deployment pending<br>Status: R18M/yr benefit at full deployment Sep'},
+  {id:'portal',label:'Patient\nPortal',x:.30,y:.72,r:11,col:'#2E75B6',domain:'clinical',deps:3,tip:'Patient Portal — Health: 74/100<br>Connections: 3 (MEDITECH + Rx engine + loyalty)<br>Risk: LOW — HL7 FHIR integration Phase 1 adding resilience'},
+  {id:'devs',label:'DevSecOps\nPipeline',x:.50,y:.82,r:11,col:'#9C6500',domain:'cloud',deps:4,tip:'DevSecOps Pipeline — Health: 70/100 (in build)<br>Connections: 4 (feeds all programme CI/CD)<br>Risk: MODERATE — SAST at 61%; CI/CD not to eCommerce yet<br>Status: R8M injection; SAST 85% Sep; CI/CD to eComm Aug'},
+];
+
+const EDGES=[
+  {from:'erp',to:'scfc',type:'critical',label:'FC module'},
+  {from:'erp',to:'sf',type:'critical',label:'payroll'},
+  {from:'erp',to:'ai',type:'critical',label:'real-time data feed'},
+  {from:'erp',to:'loyalty',type:'critical',label:'customer data'},
+  {from:'erp',to:'ecomm',type:'critical',label:'inventory API'},
+  {from:'erp',to:'rx',type:'critical',label:'formulary data'},
+  {from:'erp',to:'scd',type:'critical',label:'PO data'},
+  {from:'erp',to:'meditech',type:'critical',label:'dispensing stock'},
+  {from:'azure',to:'apim',type:'critical',label:'gateway host'},
+  {from:'azure',to:'loyalty',type:'critical',label:'cloud host'},
+  {from:'azure',to:'ecomm',type:'critical',label:'cloud host'},
+  {from:'azure',to:'ai',type:'critical',label:'ML infra'},
+  {from:'azure',to:'devs',type:'high',label:'CI/CD host'},
+  {from:'apim',to:'meditech',type:'critical',label:'clinical API'},
+  {from:'apim',to:'rx',type:'high',label:'Rx API'},
+  {from:'apim',to:'portal',type:'high',label:'portal API'},
+  {from:'apim',to:'pos',type:'high',label:'loyalty API'},
+  {from:'loyalty',to:'ecomm',type:'critical',label:'personalisation'},
+  {from:'loyalty',to:'ai',type:'critical',label:'member data'},
+  {from:'loyalty',to:'pos',type:'high',label:'loyalty sync'},
+  {from:'ecomm',to:'loyalty',type:'high',label:'basket data'},
+  {from:'ecomm',to:'devs',type:'high',label:'CI/CD pipeline'},
+  {from:'ai',to:'rx',type:'high',label:'model output'},
+  {from:'ai',to:'scd',type:'standard',label:'forecast'},
+  {from:'ai',to:'loyalty',type:'standard',label:'personalisation'},
+  {from:'meditech',to:'portal',type:'high',label:'HL7 FHIR'},
+  {from:'meditech',to:'rx',type:'critical',label:'clinical data'},
+  {from:'pos',to:'loyalty',type:'high',label:'transaction'},
+  {from:'pos',to:'ecomm',type:'standard',label:'contactless'},
+  {from:'wms3',to:'scd',type:'high',label:'stock feed'},
+  {from:'wms12',to:'scd',type:'standard',label:'stock feed'},
+  {from:'wms12',to:'erp',type:'high',label:'PO sync'},
+  {from:'s4h',to:'azure',type:'high',label:'cloud data layer'},
+  {from:'devs',to:'ecomm',type:'blocked',label:'CI/CD (pending)'},
+  {from:'devs',to:'ai',type:'standard',label:'model deploy'},
+  {from:'portal',to:'rx',type:'standard',label:'patient data'},
+];
+
+const EDGE_COL={critical:'#E24B4A',high:'#EF9F27',standard:'#2E75B6',blocked:'rgba(128,128,128,0.3)'};
+const EDGE_DASH={critical:[],high:[4,3],standard:[2,4],blocked:[6,4]};
+
+let canvas,ctx,W,H,selectedNode=null,nodePositions={};
+
+function drawMap(){
+  canvas=document.getElementById('depCanvas');
+  W=canvas.offsetWidth; H=580;
+  canvas.width=W; canvas.height=H;
+  ctx=canvas.getContext('2d');
+  NODES.forEach(n=>{nodePositions[n.id]={x:n.x*W,y:n.y*H,r:n.r}});
+  renderMap();
+  canvas.onmousemove=mapHover;
+  canvas.onclick=mapClick;
+}
+
+function renderMap(){
+  ctx.clearRect(0,0,W,H);
+  // Draw grid lines subtly
+  ctx.strokeStyle='rgba(0,0,0,0.04)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // Edges
+  EDGES.forEach(e=>{
+    const s=nodePositions[e.from],t=nodePositions[e.to];
+    if(!s||!t) return;
+    const highlight=!selectedNode||(selectedNode===e.from||selectedNode===e.to);
+    ctx.globalAlpha=highlight?0.85:0.12;
+    ctx.strokeStyle=EDGE_COL[e.type]||'#888';
+    ctx.lineWidth=e.type==='critical'?2.5:e.type==='high'?1.8:1.2;
+    ctx.setLineDash(EDGE_DASH[e.type]||[]);
+    ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(t.x,t.y);ctx.stroke();
+    // Arrow
+    if(e.type!=='blocked'){
+      const ang=Math.atan2(t.y-s.y,t.x-s.x);
+      const dist=Math.sqrt((t.x-s.x)**2+(t.y-s.y)**2);
+      const ar=t.r+4;
+      const ax=s.x+(1-ar/dist)*(t.x-s.x);
+      const ay=s.y+(1-ar/dist)*(t.y-s.y);
+      ctx.fillStyle=EDGE_COL[e.type]||'#888';
+      ctx.beginPath();
+      ctx.moveTo(ax,ay);
+      ctx.lineTo(ax-8*Math.cos(ang-0.4),ay-8*Math.sin(ang-0.4));
+      ctx.lineTo(ax-8*Math.cos(ang+0.4),ay-8*Math.sin(ang+0.4));
+      ctx.closePath();ctx.fill();
+    }
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+  });
+
+  // Nodes
+  NODES.forEach(n=>{
+    const pos=nodePositions[n.id];
+    const isSel=selectedNode===n.id;
+    const isConn=selectedNode&&EDGES.some(e=>e.from===selectedNode&&e.to===n.id||e.to===selectedNode&&e.from===n.id);
+    const dim=selectedNode&&!isSel&&!isConn;
+    ctx.globalAlpha=dim?0.2:1;
+    // Shadow
+    ctx.shadowColor='rgba(0,0,0,0.15)';ctx.shadowBlur=isSel?14:6;
+    // Circle
+    ctx.beginPath();ctx.arc(pos.x,pos.y,pos.r,0,Math.PI*2);
+    ctx.fillStyle=n.col;ctx.fill();
+    if(isSel){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();}
+    ctx.shadowBlur=0;
+    // Label
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    const lines=n.label.split('\n');
+    const fs=Math.min(pos.r*0.38,11);
+    ctx.font=`700 ${fs}px Arial`;
+    if(lines.length===2){
+      ctx.fillText(lines[0],pos.x,pos.y-fs*0.6);
+      ctx.fillText(lines[1],pos.x,pos.y+fs*0.75);
+    } else {
+      ctx.fillText(lines[0],pos.x,pos.y);
+    }
+    ctx.globalAlpha=1;
+  });
+}
+
+function getHoveredNode(e){
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(canvas.width/rect.width);
+  const my=(e.clientY-rect.top)*(canvas.height/rect.height);
+  return NODES.find(n=>{const p=nodePositions[n.id];return p&&Math.hypot(mx-p.x,my-p.y)<=p.r+4;});
+}
+function mapHover(e){
+  const n=getHoveredNode(e);
+  if(n){canvas.style.cursor='pointer';showTip(e,n.tip);}else{canvas.style.cursor='default';hideTip();}
+}
+function mapClick(e){
+  const n=getHoveredNode(e);
+  selectedNode=n&&selectedNode!==n.id?n.id:null;
+  renderMap();
+}
+drawMap();
+window.addEventListener('resize',()=>{if(document.getElementById('p-map').classList.contains('active'))drawMap();});
+
+// Critical chains
+const CHAINS=[
+  {title:'ERP → Clinical AI → Patient Dosing',color:'#E24B4A',links:['SAP ERP (legacy)','AI analytics platform','Rx recommendation engine v2','MEDITECH clinical mgmt','Patient portal'],risk:'CRITICAL',desc:'ERP formulary data feeds the Rx AI engine which drives dispensing recommendations across 120 clinical facilities. ERP failure or AI model failure propagates to patient clinical outcomes.',cost:'R14M/day + patient safety liability'},
+  {title:'Azure → eCommerce → Loyalty → POS → Revenue',color:'#E24B4A',links:['Azure cloud estate','eCommerce platform','Loyalty platform','POS network (650 stores)','Customer churn predictor'],risk:'CRITICAL',desc:'Single hyperscaler hosting eCommerce, loyalty, and AI personalisation. Regional Azure outage affects all commercial revenue streams simultaneously with no secondary failover.',cost:'R8.4M/hour across estate'},
+  {title:'ERP → Cloud Migration → AI Platform',color:'#EF9F27',links:['SAP ERP (legacy)','Cloud migration Wave 3','Azure cloud estate','AI analytics platform','Supply chain demand forecast'],risk:'HIGH',desc:'Wave 3 cloud migration is on hold pending ERP decision. Each quarter of ERP delay defers R8M in cloud efficiency savings and blocks AI platform data infrastructure migration.',cost:'R8M per quarter of ERP delay'},
+  {title:'AI Governance → Model Moratorium → Commercial Value',color:'#EF9F27',links:['Ethics Panel (not yet operational)','AI governance programme','AI analytics platform','Loyalty personalisation engine','Customer revenue'],risk:'HIGH',desc:'AI model deployment moratorium prevents new governed models from deploying. Each quarter of moratorium costs R12M in deferred benefit. Ethics Panel constitution August 2025 is the unlock event.',cost:'R12M/quarter deferred'},
+  {title:'DevSecOps → eCommerce → Loyalty Integration',color:'#EF9F27',links:['DevSecOps pipeline','eCommerce platform (Salesforce)','Loyalty platform','AI personalisation models','Customer experience'],risk:'HIGH',desc:'DevSecOps CI/CD pipeline not fully deployed to eCommerce. The eCommerce final sprint runs on a slower, less reliable deployment process. Blocking the eCommerce go-live timeline.',cost:'R500K/week delay in go-live'},
+  {title:'POS Firmware → Ransomware → Retail Network',color:'#E24B4A',links:['POS firmware (110 EOS stores)','Retail network (650 stores)','Loyalty platform sync','eCommerce transaction data','Financial processing'],risk:'CRITICAL',desc:'110 stores on end-of-support POS firmware are a live ransomware entry vector. An infection could propagate to the full retail network via unpatched adjacency. No segmentation in place.',cost:'R8.4M/hour if ransomware propagates'},
+  {title:'POPIA Retention → Regulator → Loyalty Shutdown',color:'#9C6500',links:['Loyalty platform (7yr data)','Information Regulator enquiry','POPIA enforcement','Loyalty programme (2.8M members)','AI training datasets'],risk:'MODERATE',desc:'7-year data retention versus 3-year POPIA maximum is being actively investigated by the Information Regulator. Enforcement action could result in mandatory data purge affecting AI training datasets.',cost:'Up to R10M per contravention fine'},
+];
+const cc=document.getElementById('chains-container');
+CHAINS.forEach(c=>{
+  const d=document.createElement('div');d.className='impact-card';d.style.borderLeftColor=c.color;
+  const rBadge=c.risk==='CRITICAL'?'bc':c.risk==='HIGH'?'bh':'bm';
+  d.innerHTML=`<div class="ic-title" style="color:${c.color}">${c.title} <span class="badge ${rBadge}" style="margin-left:6px">${c.risk}</span></div><div style="font-size:12px;color:var(--text2);margin-bottom:10px">${c.desc}</div><div class="ic-list">${c.links.map((l,i)=>`<div class="ic-item"><div class="ic-dot" style="background:${c.color}"></div><span>${i===0?'<strong>Source:</strong> ':'→ '}${l}</span></div>`).join('')}</div><div style="font-size:11px;font-weight:700;color:${c.color};margin-top:8px;padding-top:8px;border-top:0.5px solid var(--border)">Cost of chain failure: ${c.cost}</div>`;
+  cc.appendChild(d);
+});
+
+// Dependency matrix
+const M_SYSTEMS=['ERP (legacy)','S/4HANA','Azure','APIM','Loyalty','eCommerce','AI Platform','MEDITECH','POS','SAP FC','DevSecOps','Supply AI'];
+const M_DATA=[
+  ['—','STRONG','STRONG','STRONG','STRONG','STRONG','STRONG','STRONG','MOD','STRONG','—','STRONG'],
+  ['—','—','STRONG','STRONG','MOD','MOD','MOD','—','—','STRONG','—','MOD'],
+  ['—','—','—','STRONG','STRONG','STRONG','STRONG','MOD','MOD','—','STRONG','MOD'],
+  ['—','—','—','—','MOD','MOD','MOD','STRONG','STRONG','—','—','—'],
+  ['—','—','STRONG','—','—','STRONG','STRONG','—','STRONG','—','—','—'],
+  ['—','—','STRONG','MOD','STRONG','—','MOD','—','STRONG','—','STRONG','—'],
+  ['STRONG','—','STRONG','—','STRONG','STRONG','—','MOD','—','—','MOD','STRONG'],
+  ['STRONG','—','—','STRONG','—','—','STRONG','—','—','—','—','—'],
+  ['—','—','—','MOD','STRONG','STRONG','—','—','—','—','—','—'],
+  ['STRONG','—','—','—','—','—','—','—','—','—','—','—'],
+  ['—','—','STRONG','—','—','STRONG','STRONG','—','—','—','—','—'],
+  ['STRONG','—','—','—','—','—','STRONG','—','—','—','—','—'],
+];
+const mHdr=document.getElementById('matrixHdr');
+mHdr.innerHTML='<th style="width:100px">Source → Target</th>'+M_SYSTEMS.map(s=>`<th style="font-size:9px;white-space:nowrap;max-width:70px;overflow:hidden">${s}</th>`).join('');
+const mBody=document.getElementById('matrixBody');
+M_DATA.forEach((row,i)=>{
+  const cls=v=>v==='STRONG'?'m-strong':v==='MOD'?'m-mod':v==='WEAK'?'m-weak':'m-none';
+  mBody.innerHTML+=`<tr><td class="row-lbl">${M_SYSTEMS[i]}</td>${row.map(v=>`<td class="${cls(v)}">${v==='—'?'—':v}</td>`).join('')}</tr>`;
+});
+
+// Integration register
+const INTEG=[
+  {src:'SAP ERP (legacy)',tgt:'AI analytics platform',proto:'REST API',risk:'Critical',sla:'99%',lat:'<100ms',note:'Real-time data feed for demand forecasting; ERP downtime blocks AI models'},
+  {src:'SAP ERP (legacy)',tgt:'Loyalty platform',proto:'REST API',risk:'Critical',sla:'99%',lat:'<200ms',note:'Customer purchase history and loyalty points sync — 2.8M member records'},
+  {src:'SAP ERP (legacy)',tgt:'eCommerce platform',proto:'REST API',risk:'Critical',sla:'99.5%',lat:'<150ms',note:'Inventory availability API; eCommerce go-live depends on ERP stability'},
+  {src:'SAP ERP (legacy)',tgt:'Rx recommendation engine v2',proto:'REST API',risk:'Critical',sla:'99.9%',lat:'<50ms',note:'Live formulary data feed to Rx AI; latency SLA critical for dispensing workflow'},
+  {src:'SAP ERP (legacy)',tgt:'MEDITECH clinical mgmt',proto:'Database link',risk:'Critical',sla:'99%',lat:'Batch',note:'Dispensing stock levels to clinical facilities; batch sync twice daily'},
+  {src:'SAP ERP (legacy)',tgt:'SAP Financial Consolidation',proto:'SAP IDoc',risk:'Critical',sla:'99%',lat:'<30min',note:'FC module degraded by ERP defect load; month-end processing impacted'},
+  {src:'SAP ERP (legacy)',tgt:'SAP SuccessFactors',proto:'REST API',risk:'High',sla:'99%',lat:'<500ms',note:'Payroll integration at risk — ERP instability causing payroll delays at 650 stores'},
+  {src:'SAP ERP (legacy)',tgt:'Supply chain demand forecast',proto:'REST API',risk:'Critical',sla:'99%',lat:'<200ms',note:'Purchase order data feed to AI demand model; DC-level replenishment dependency'},
+  {src:'Azure cloud estate',tgt:'API gateway (APIM)',proto:'Event stream',risk:'Critical',sla:'99.9%',lat:'<20ms',note:'APIM hosted on Azure; regional outage takes down all API consumers'},
+  {src:'Azure cloud estate',tgt:'AI analytics platform',proto:'Event stream',risk:'Critical',sla:'99.9%',lat:'<50ms',note:'ML inference infrastructure; model deployment and serving on Azure ML'},
+  {src:'Azure cloud estate',tgt:'eCommerce platform',proto:'Event stream',risk:'Critical',sla:'99.5%',lat:'<100ms',note:'Salesforce hosted on Azure compute; regional outage = eCommerce offline'},
+  {src:'Azure cloud estate',tgt:'Loyalty platform',proto:'Event stream',risk:'Critical',sla:'99.5%',lat:'<100ms',note:'Loyalty engine cloud-hosted; 2.8M member transactions processed in Azure'},
+  {src:'API gateway (APIM)',tgt:'MEDITECH clinical mgmt',proto:'REST API',risk:'High',sla:'99.9%',lat:'<100ms',note:'Clinical management API exposed through APIM; no rate limiting (audit A-12)'},
+  {src:'API gateway (APIM)',tgt:'Patient portal',proto:'REST API',risk:'High',sla:'99%',lat:'<200ms',note:'Patient-facing portal API; outage impacts patient appointment and record access'},
+  {src:'API gateway (APIM)',tgt:'POS network',proto:'REST API',risk:'High',sla:'99%',lat:'<300ms',note:'Loyalty API for POS contactless integration; 650 stores'},
+  {src:'Loyalty platform',tgt:'eCommerce platform',proto:'REST API',risk:'Critical',sla:'99%',lat:'<100ms',note:'Real-time personalisation feed to eCommerce — core dependency for revenue uplift'},
+  {src:'Loyalty platform',tgt:'AI analytics platform',proto:'Event stream',risk:'Critical',sla:'99%',lat:'<200ms',note:'Member behaviour data stream — primary training data for churn and personalisation models'},
+  {src:'eCommerce platform',tgt:'Loyalty platform',proto:'REST API',risk:'High',sla:'99%',lat:'<150ms',note:'Basket and transaction data written to loyalty; bidirectional dependency'},
+  {src:'eCommerce platform',tgt:'DevSecOps pipeline',proto:'REST API',risk:'High',sla:'99%',lat:'N/A',note:'CI/CD pipeline not yet deployed to eCommerce; running on slower manual process'},
+  {src:'AI analytics platform',tgt:'Rx recommendation engine v2',proto:'REST API',risk:'High',sla:'99.9%',lat:'<100ms',note:'Model output API; Rx engine queries AI platform for recommendation inference'},
+  {src:'AI analytics platform',tgt:'Loyalty personalisation engine',proto:'REST API',risk:'High',sla:'99%',lat:'<200ms',note:'Personalisation model serving to loyalty platform recommendations'},
+  {src:'AI analytics platform',tgt:'Supply chain demand forecast',proto:'REST API',risk:'Moderate',sla:'99%',lat:'Batch',note:'Demand forecast model — DC-level replenishment planning; batch daily'},
+  {src:'MEDITECH clinical mgmt',tgt:'Rx recommendation engine v2',proto:'HL7 FHIR',risk:'Critical',sla:'99.9%',lat:'<100ms',note:'Clinical patient data to Rx AI; patient safety dependency — most critical integration'},
+  {src:'MEDITECH clinical mgmt',tgt:'Patient portal',proto:'HL7 FHIR',risk:'High',sla:'99%',lat:'<300ms',note:'HL7 FHIR R4; 60 of 120 facilities live; Phase 1 completing Sep 2025'},
+  {src:'POS network',tgt:'Loyalty platform',proto:'REST API',risk:'High',sla:'99%',lat:'<500ms',note:'Transaction sync to loyalty; 110 EOS stores risk ransomware propagation via this link'},
+  {src:'POS network',tgt:'eCommerce platform',proto:'REST API',risk:'Moderate',sla:'98%',lat:'<1s',note:'Contactless payment integration; requires DevSecOps CI/CD and POS hardware refresh'},
+  {src:'DC-3 WMS',tgt:'Supply chain demand forecast',proto:'SFTP',risk:'High',sla:'99%',lat:'Batch',note:'DC-3 active incident blocking stock feed; 73 stores supply chain continuity affected'},
+  {src:'DC-1/2 WMS',tgt:'SAP ERP (legacy)',proto:'EDI',risk:'Moderate',sla:'99%',lat:'Batch',note:'Daily PO sync; batch EDI; ERP dependency standard path'},
+  {src:'DC-1/2 WMS',tgt:'Supply chain demand forecast',proto:'SFTP',risk:'Moderate',sla:'99%',lat:'Batch',note:'Stock level feeds for demand forecast; stable DC-1 and DC-2'},
+  {src:'DevSecOps pipeline',tgt:'AI analytics platform',proto:'REST API',risk:'Moderate',sla:'98%',lat:'N/A',note:'Model deployment pipeline; SAST at 61%; 100% on high-risk paths target Aug'},
+  {src:'SAP SuccessFactors',tgt:'SAP ERP (legacy)',proto:'REST API',risk:'High',sla:'99%',lat:'<200ms',note:'Payroll data sync; integration at risk due to ERP instability; delay downstream'},
+  {src:'Rx recommendation engine v2',tgt:'Patient portal',proto:'REST API',risk:'Moderate',sla:'99%',lat:'<300ms',note:'Patient-visible medication recommendations; portal consumer of Rx output'},
+];
+const allSrcs=[...new Set(INTEG.map(i=>i.src))].sort();
+const rfSrc=document.getElementById('rfSrc');
+allSrcs.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;rfSrc.appendChild(o);});
+function renderReg(){
+  const q=(document.getElementById('srch').value||'').toLowerCase();
+  const fs=rfSrc.value,fr=document.getElementById('rfRisk').value,fp=document.getElementById('rfProto').value;
+  const filtered=INTEG.filter(i=>
+    (!q||i.src.toLowerCase().includes(q)||i.tgt.toLowerCase().includes(q)||i.note.toLowerCase().includes(q))&&
+    (!fs||i.src===fs)&&(!fr||i.risk===fr)&&(!fp||i.proto===fp));
+  const rb={'Critical':'bc','High':'bh','Moderate':'bm','Healthy':'bg'};
+  document.getElementById('regBody').innerHTML=filtered.map(i=>`<tr>
+    <td style="font-weight:700">${i.src}</td>
+    <td>${i.tgt}</td>
+    <td style="font-size:11px">${i.proto}</td>
+    <td><span class="badge ${rb[i.risk]||'bp'}">${i.risk}</span></td>
+    <td style="text-align:center;font-size:12px">${i.sla}</td>
+    <td style="text-align:center;font-size:12px">${i.lat}</td>
+    <td style="font-size:12px;color:var(--text2)">${i.note}</td>
+  </tr>`).join('');
+  document.getElementById('regCount').textContent=filtered.length+' of '+INTEG.length+' integrations shown';
+}
+renderReg();
+
+// Impact chart
+new Chart(document.getElementById('impactChart'),{type:'bar',data:{labels:['SAP ERP','Azure Cloud','API Gateway','Loyalty','AI Platform','DC-3 WMS','eCommerce','POS Network','MEDITECH','Supply AI'],datasets:[{label:'Total systems affected',data:[38,35,24,16,14,12,11,8,9,7],backgroundColor:['#E24B4A','#E24B4A','#EF9F27','#EF9F27','#EF9F27','#E24B4A','#2E75B6','#EF9F27','#2E75B6','#1E6B3C'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#595959',font:{size:11}}},y:{grid:{display:false},ticks:{color:'#595959',font:{size:11}}}}}});
+</script>
+</body>
+</html>
